@@ -1,0 +1,34 @@
+# Node.js dependencies and build output
+**/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/build/
+
+# Java and Maven build output
+**/target/
+**/build/
+
+# Logs and local environment files
+*.log
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.local
+
+# Local Spring configuration that may contain credentials
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+**/application-secret.properties
+**/application-secret.yml
+**/application-secret.yaml
+
+# Private keys and local keystores
+*.key
+*.jks
+*.keystore
+*.p12
+*.pfx
