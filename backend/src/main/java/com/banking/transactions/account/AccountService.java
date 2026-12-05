@@ -2,12 +2,10 @@ package com.banking.transactions.account;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.sql.SQLException;
 import java.util.Objects;
 
-import jakarta.persistence.EntityManager;
-
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,17 +35,14 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
-    private final EntityManager entityManager;
     private final TransactionTemplate accountCreationTransaction;
 
     public AccountService(
             AccountRepository accountRepository,
             CustomerRepository customerRepository,
-            EntityManager entityManager,
             PlatformTransactionManager transactionManager) {
         this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
-        this.entityManager = entityManager;
         this.accountCreationTransaction = new TransactionTemplate(transactionManager);
         this.accountCreationTransaction.setPropagationBehavior(
                 TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -60,7 +55,7 @@ public class AccountService {
             try {
                 return Objects.requireNonNull(accountCreationTransaction.execute(
                         transactionStatus -> createAccountInTransaction(request, accountNumber)));
-            } catch (DataIntegrityViolationException exception) {
+            } catch (DuplicateKeyException exception) {
                 if (!isAccountNumberCollision(exception)) {
                     throw exception;
                 }
@@ -88,10 +83,11 @@ public class AccountService {
         Customer customer = customerRepository.findById(request.customerId())
                 .orElseThrow(() -> new CustomerNotFoundException(request.customerId()));
 
-        Account account = new Account(customer, accountNumber, request.accountType());
-        accountRepository.saveAndFlush(account);
-        entityManager.refresh(account);
-        return toResponse(account);
+        Account account = new Account(
+                customer.getCustomerId(),
+                accountNumber,
+                request.accountType());
+        return toResponse(accountRepository.insert(account));
     }
 
     private Account findAccount(Long accountId) {
@@ -105,12 +101,14 @@ public class AccountService {
                 MAX_ACCOUNT_NUMBER_EXCLUSIVE));
     }
 
-    private boolean isAccountNumberCollision(DataIntegrityViolationException exception) {
+    private boolean isAccountNumberCollision(DuplicateKeyException exception) {
         Throwable cause = exception;
         while (cause != null) {
-            if (cause instanceof ConstraintViolationException constraintViolation) {
-                return ACCOUNT_NUMBER_CONSTRAINT.equalsIgnoreCase(
-                        constraintViolation.getConstraintName());
+            if (cause instanceof SQLException sqlException
+                    && sqlException.getErrorCode() == 1062) {
+                String message = sqlException.getMessage();
+                return message != null
+                        && message.contains(ACCOUNT_NUMBER_CONSTRAINT);
             }
             cause = cause.getCause();
         }

@@ -2,60 +2,32 @@ package com.banking.transactions.customer;
 
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-
-@Entity
-@Table(
-        name = "customers",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_customers_email", columnNames = "email"),
-                @UniqueConstraint(name = "uk_customers_phone", columnNames = "phone_number")
-        })
 public class Customer {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "customer_id", columnDefinition = "BIGINT UNSIGNED", nullable = false)
     private Long customerId;
-
-    @Column(name = "full_name", length = 120, nullable = false)
     private String fullName;
-
-    @Column(name = "email", length = 254, nullable = false)
     private String email;
-
-    @Column(name = "phone_number", length = 25)
     private String phoneNumber;
-
-    @Column(
-            name = "created_at",
-            columnDefinition = "DATETIME(6)",
-            nullable = false,
-            insertable = false,
-            updatable = false)
     private LocalDateTime createdAt;
-
-    @Column(
-            name = "updated_at",
-            columnDefinition = "DATETIME(6)",
-            nullable = false,
-            insertable = false,
-            updatable = false)
     private LocalDateTime updatedAt;
 
-    protected Customer() {
+    public Customer(String fullName, String email, String phoneNumber) {
+        this(null, fullName, email, phoneNumber, null, null);
     }
 
-    public Customer(String fullName, String email, String phoneNumber) {
+    public Customer(
+            Long customerId,
+            String fullName,
+            String email,
+            String phoneNumber,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt) {
+        this.customerId = customerId;
         this.fullName = fullName;
         this.email = email;
         this.phoneNumber = phoneNumber;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
     public Long getCustomerId() {

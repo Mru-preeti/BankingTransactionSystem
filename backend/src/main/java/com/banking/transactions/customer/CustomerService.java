@@ -1,7 +1,5 @@
 package com.banking.transactions.customer;
 
-import jakarta.persistence.EntityManager;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -18,11 +16,9 @@ import com.banking.transactions.customer.exception.DuplicateCustomerException;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
-    private final EntityManager entityManager;
 
-    public CustomerService(CustomerRepository customerRepository, EntityManager entityManager) {
+    public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
-        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -35,9 +31,7 @@ public class CustomerService {
                 request.email(),
                 request.phoneNumber());
 
-        customerRepository.saveAndFlush(customer);
-        entityManager.refresh(customer);
-        return toResponse(customer);
+        return toResponse(customerRepository.insert(customer));
     }
 
     public CustomerResponse getCustomerById(Long customerId) {
@@ -59,9 +53,11 @@ public class CustomerService {
         customer.setEmail(request.email());
         customer.setPhoneNumber(request.phoneNumber());
 
-        customerRepository.saveAndFlush(customer);
-        entityManager.refresh(customer);
-        return toResponse(customer);
+        Customer updatedCustomer = customerRepository.update(customer);
+        if (updatedCustomer == null) {
+            throw new CustomerNotFoundException(customerId);
+        }
+        return toResponse(updatedCustomer);
     }
 
     private Customer findCustomer(Long customerId) {
